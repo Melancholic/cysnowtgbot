@@ -9,7 +9,6 @@ services:
         JAR_FILE: ./*cy-snow-telegram-bot-*.jar
         ENTRY_POINT: ./entry_point.sh
     volumes:
-      - /tmp/:/tmp/
       - /var/cy-snow-telegram-bot/:/var/cy-snow-telegram-bot/
     env_file:
       - ./COMMON_ENV.env

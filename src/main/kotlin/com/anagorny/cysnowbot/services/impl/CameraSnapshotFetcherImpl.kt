@@ -1,6 +1,7 @@
 package com.anagorny.cysnowbot.services.impl
 
 import com.anagorny.cysnowbot.config.CachingConfig.Companion.CAMERA_SNAPSHOT_CACHE_NAME
+import com.anagorny.cysnowbot.config.SystemProperties
 import com.anagorny.cysnowbot.helpers.io
 import com.anagorny.cysnowbot.models.CameraSnapshotContainer
 import com.anagorny.cysnowbot.services.Fetcher
@@ -15,14 +16,21 @@ import org.springframework.stereotype.Service
 import org.springframework.web.util.UriComponentsBuilder
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.Path
 
 
 @Service
 class CameraSnapshotFetcherImpl(
     @Value("\${live-camera.stream-status.url}") private val baseUrl: String,
-    restTemplateBuilder: RestTemplateBuilder
+    restTemplateBuilder: RestTemplateBuilder,
+    systemProperties: SystemProperties
 ) : Fetcher<CameraSnapshotContainer> {
     private val restTemplate = restTemplateBuilder.build()
+
+    private val snapshotDir: File = Path.of(systemProperties.workDir, "snapshots").toFile().apply {
+        Files.createDirectories(toPath())
+        listFiles { f -> f.name.startsWith(SNAPSHOT_PREFIX) }?.forEach { it.delete() }
+    }
     private val url = UriComponentsBuilder.fromUriString(baseUrl)
         .toUriString()
 
@@ -30,7 +38,7 @@ class CameraSnapshotFetcherImpl(
     override fun fetchAsFlow() = flow {
             val file = io {
                 val imageBytes = downloadImage(url)
-                File.createTempFile("camera-snapshot", ".jpg").also { Files.write(it.toPath(), imageBytes) }
+                File.createTempFile(SNAPSHOT_PREFIX, ".jpg", snapshotDir).also { Files.write(it.toPath(), imageBytes) }
             }
             logger.info { "Live camera snapshot successfully saved to '${file.absolutePath}'" }
             emit(CameraSnapshotContainer(file))
@@ -47,5 +55,6 @@ class CameraSnapshotFetcherImpl(
 
     companion object {
         val logger = KotlinLogging.logger {}
+        private const val SNAPSHOT_PREFIX = "camera-snapshot"
     }
 }
