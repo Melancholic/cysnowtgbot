@@ -4,7 +4,6 @@ import com.anagorny.cysnowbot.config.SystemProperties
 import com.anagorny.cysnowbot.services.RateLimiter
 import io.github.bucket4j.Bandwidth
 import io.github.bucket4j.Bucket
-import io.github.bucket4j.Refill
 import org.springframework.stereotype.Service
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
@@ -48,7 +47,7 @@ class RateLimiterImpl(
         val rateLimiterProps = systemProperties.rateLimiting
         val builder = Bucket.builder()
         rateLimiterProps.limits.forEach {
-            builder.addLimit(Bandwidth.classic(it.requests, Refill.intervally(it.requests, it.period)))
+            builder.addLimit(Bandwidth.builder().capacity(it.requests).refillIntervally(it.requests, it.period).build())
         }
         return builder.build()
     }
