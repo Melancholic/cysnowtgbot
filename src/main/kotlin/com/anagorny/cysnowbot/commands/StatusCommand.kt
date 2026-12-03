@@ -79,7 +79,7 @@ class StatusCommand(
                         .build()
                 )
             } else {
-                sender.execute(
+                sender.executeWithResult(
                     SendPhoto.builder()
                         .chatId(chat.id.toString())
                         .photo(InputFile(data.cameraSnapshot.image))

@@ -4,7 +4,7 @@ buildscript {
     ext {
         kotlin_version = "2.4.21"
         spring_boot_version = "4.2.0"
-        telegrambots_version = "10.2.0"
+        telegrambots_version = "10.4.0"
     }
     repositories {
         mavenCentral()

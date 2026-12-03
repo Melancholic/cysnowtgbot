@@ -15,7 +15,6 @@ import java.util.concurrent.TimeUnit
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-// Guards the consume(List) workaround in MainTelegramBotService (see comment there).
 class IsCommandReproTest {
 
     private fun commandMessage() = Message.builder()
@@ -28,13 +27,8 @@ class IsCommandReproTest {
         .build()
 
     @Test
-    fun `isCommand is false until getEntities has been called once`() {
-        val message = commandMessage()
-        assertFalse(message.isCommand, "the underlying library bug this workaround exists for")
-
-        message.entities
-
-        assertTrue(message.isCommand, "touching entities is what makes isCommand work")
+    fun `isCommand works without touching getEntities first`() {
+        assertTrue(commandMessage().isCommand)
     }
 
     @Test
@@ -51,13 +45,7 @@ class IsCommandReproTest {
             }
         }
 
-        // Mirrors MainTelegramBotService: same base class, same consume(List) override.
         val bot = object : CommandLongPollingTelegramBot(mock(TelegramClient::class.java), true, { "test_bot" }) {
-            override fun consume(updates: List<Update>) {
-                updates.forEach { it.message?.entities }
-                super.consume(updates)
-            }
-
             override fun processNonCommandUpdate(update: Update) {
                 fellThrough = true
                 dispatched.countDown()

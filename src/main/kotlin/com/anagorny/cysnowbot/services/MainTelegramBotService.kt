@@ -51,13 +51,6 @@ class MainTelegramBotService(
 
     override fun getUpdatesConsumer(): LongPollingUpdateConsumer = this
 
-    // telegrambots 10.2.0: isCommand() reads MessageEntity.text, which is only populated as
-    // a side effect of calling getEntities() - warm it before consume() checks isCommand().
-    override fun consume(updates: List<Update>) {
-        updates.forEach { it.message?.entities }
-        super.consume(updates)
-    }
-
     override fun processNonCommandUpdate(update: Update) {
         scope.launchAsync {
             val job = launch {
