@@ -8,13 +8,13 @@ import com.anagorny.cysnowbot.services.Fetcher
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.flow
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.boot.restclient.RestTemplateBuilder
 import org.springframework.cache.annotation.Cacheable
 import org.springframework.http.HttpStatus
-import org.springframework.http.ResponseEntity
 import org.springframework.stereotype.Service
-import org.springframework.web.util.UriComponentsBuilder
+import org.springframework.web.client.RestClient
+import org.springframework.web.client.toEntity
 import java.io.File
+import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -22,17 +22,16 @@ import java.nio.file.Path
 @Service
 class CameraSnapshotFetcherImpl(
     @Value("\${live-camera.stream-status.url}") private val baseUrl: String,
-    restTemplateBuilder: RestTemplateBuilder,
+    restClientBuilder: RestClient.Builder,
     systemProperties: SystemProperties
 ) : Fetcher<CameraSnapshotContainer> {
-    private val restTemplate = restTemplateBuilder.build()
+    private val restClient = restClientBuilder.build()
 
     private val snapshotDir: File = Path.of(systemProperties.workDir, "snapshots").toFile().apply {
         Files.createDirectories(toPath())
         listFiles { f -> f.name.startsWith(SNAPSHOT_PREFIX) }?.forEach { it.delete() }
     }
-    private val url = UriComponentsBuilder.fromUriString(baseUrl)
-        .toUriString()
+    private val url = URI.create(baseUrl)
 
     @Cacheable(CAMERA_SNAPSHOT_CACHE_NAME, sync = true)
     override fun fetchAsFlow() = flow {
@@ -45,8 +44,8 @@ class CameraSnapshotFetcherImpl(
         }
 
 
-    private fun downloadImage(url: String): ByteArray {
-        val entity: ResponseEntity<ByteArray> = restTemplate.getForEntity(url, ByteArray::class.java)
+    private fun downloadImage(url: URI): ByteArray {
+        val entity = restClient.get().uri(url).retrieve().toEntity<ByteArray>()
         check(entity.statusCode == HttpStatus.OK) {
             "Error downloading file from '$url', response status: ${entity.statusCode}"
         }

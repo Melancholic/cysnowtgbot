@@ -4,7 +4,7 @@ import com.anagorny.cysnowbot.helpers.coroutineScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.slf4j.MDCContext
-import org.springframework.boot.restclient.RestTemplateBuilder
+import org.springframework.boot.http.client.HttpClientSettings
 import tools.jackson.databind.ObjectMapper
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.KotlinModule
@@ -44,9 +44,6 @@ class SpringConfiguration(
         .build()
 
     @Bean
-    fun  restTemplateBuilder(systemProperties: SystemProperties) : RestTemplateBuilder {
-        return RestTemplateBuilder()
-            .connectTimeout(properties.timeouts.connect)
-            .readTimeout(properties.timeouts.read)
-    }
+    fun httpClientSettings(): HttpClientSettings =
+        HttpClientSettings.defaults().withTimeouts(properties.timeouts.connect, properties.timeouts.read)
 }

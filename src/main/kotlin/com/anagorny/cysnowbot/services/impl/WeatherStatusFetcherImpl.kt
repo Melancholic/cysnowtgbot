@@ -8,13 +8,11 @@ import com.anagorny.cysnowbot.services.Fetcher
 import com.anagorny.cysnowbot.services.WeatherEmojiResolver
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import org.springframework.boot.restclient.RestTemplateBuilder
 import org.springframework.cache.annotation.Cacheable
 import org.springframework.stereotype.Service
-import org.springframework.web.client.HttpClientErrorException
-import org.springframework.web.client.HttpServerErrorException
+import org.springframework.web.client.RestClient
+import org.springframework.web.client.body
 import org.springframework.web.util.UriComponentsBuilder
 import tools.jackson.databind.JsonNode
 import java.time.LocalDateTime
@@ -23,34 +21,28 @@ import kotlin.math.roundToInt
 @Service
 class WeatherStatusFetcherImpl(
     weatherProperties: WeatherProviderProperties,
-    restTemplateBuilder: RestTemplateBuilder,
+    restClientBuilder: RestClient.Builder,
     val weatherEmojiResolver: WeatherEmojiResolver
 ) : Fetcher<WeatherStatus> {
     private val url = UriComponentsBuilder.fromUriString(weatherProperties.url)
         .queryParams(weatherProperties.params)
-        .toUriString()
+        .encode()
+        .build()
+        .toUri()
 
-    private val restTemplate = restTemplateBuilder.build()
+    private val restClient = restClientBuilder.build()
 
     @Cacheable(WEATHER_STATUS_CACHE_NAME, sync = true)
     override fun fetchAsFlow() = flow {
-        emit(io { restTemplate.getForEntity(url, JsonNode::class.java) })
-    }.map { response ->
-        if (response.statusCode.is2xxSuccessful) {
-            val body = response.body
-            val units: JsonNode? = body?.get("current_units")
-            val values: JsonNode? = body?.get("current")
+        val body = io { restClient.get().uri(url).retrieve().body<JsonNode>() }
+        val units: JsonNode? = body?.get("current_units")
+        val values: JsonNode? = body?.get("current")
 
-            if (units == null) {
-                logger.warn { "Couldn't weather status response: `current_units` property not found in response" }
-            }
-
-            buildResultFromJson(values, units)
-        } else if (response.statusCode.is4xxClientError) {
-            throw HttpClientErrorException(response.statusCode)
-        } else {
-            throw HttpServerErrorException(response.statusCode)
+        if (units == null) {
+            logger.warn { "Couldn't weather status response: `current_units` property not found in response" }
         }
+
+        emit(buildResultFromJson(values, units))
     }.onEach { res -> logger.info { "Current weather status successfully fetched: $res" } }
 
 
