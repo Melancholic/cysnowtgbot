@@ -14,3 +14,7 @@ updates:
     directory: "/deploy/common"
     schedule:
       interval: weekly
+    ignore:
+      # Stay on the Java LTS line (25); move to the next LTS (29) by hand
+      - dependency-name: "bellsoft/liberica-openjre-alpine"
+        update-types: ["version-update:semver-major"]
